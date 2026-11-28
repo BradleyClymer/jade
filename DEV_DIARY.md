@@ -1,5 +1,52 @@
 # Jade Development Diary
 
+## 2026-11-28 -- iOS native app scaffold (CI-only)
+
+### Done
+
+- **iOS project**: `ios/` directory with SwiftUI app targeting iOS 17+. Uses XcodeGen (`project.yml`) to generate the Xcode project, so no `.xcodeproj` checked in.
+- **Native markdown editor**: `UITextView` wrapper with regex-based syntax highlighting (headings, bold, italic, code, links, blockquotes, lists). Debounced re-highlighting on edit.
+- **Formatting toolbar**: scrollable `inputAccessoryView` with SF Symbol buttons: bold, italic, heading, lists, blockquote, code, link, image, table, horizontal rule, dismiss keyboard.
+- **Live preview**: WKWebView with the Jade green theme CSS and a lightweight JS markdown renderer. Updates on each keystroke via `evaluateJavaScript`.
+- **Split view**: iPad gets a segmented control (Editor / Split / Preview). iPhone gets a toggle button between editor and preview.
+- **Document management**: `DocumentStore` with file picker (`.fileImporter`), recent files (bookmark-based persistence), multi-document tabs, iCloud Documents entitlement.
+- **Jade green theme**: all colors match the desktop app (bgDeep, bgMain, bgSurface, accent, etc).
+- **CI workflow**: `.github/workflows/ios-build.yml` builds on `macos-15` runner via XcodeGen + `xcodebuild` for simulator, produces unsigned archive artifact.
+- **Meld credit**: About dialog and README Acknowledgments updated (desktop, done in prior session).
+
+### Architecture
+
+- `ios/project.yml`: XcodeGen project definition. Generates `.xcodeproj` at build time.
+- `ios/JadeMobile/App/`: `JadeApp.swift` (entry point), `ContentView.swift` (navigation + welcome).
+- `ios/JadeMobile/Editor/`: `MarkdownEditor.swift` (UIViewRepresentable UITextView), `MarkdownSyntax.swift` (regex rules + NSAttributedString highlighting), `EditorToolbar.swift` (inputAccessoryView).
+- `ios/JadeMobile/Preview/`: `MarkdownPreview.swift` (WKWebView with inline JS renderer).
+- `ios/JadeMobile/Theme/`: `JadeTheme.swift` (colors, fonts, preview CSS).
+- `ios/JadeMobile/Models/`: `Document.swift` (MarkdownDocument + UTType), `DocumentStore.swift` (file management + recents).
+- `ios/JadeMobile/Views/`: `EditorContainer.swift` (split/toggle layout + status bar), `DocumentBrowserView.swift` (file picker sheet).
+
+### Not yet
+
+- Full markdown-it parser (currently a regex-based approximation in JS)
+- Scroll sync between editor and preview
+- Keyboard shortcuts (hardware keyboard support)
+- Settings view (font size, theme variants)
+- App icon (placeholder in asset catalog)
+- TestFlight / App Store distribution (needs Apple Developer account + signing)
+
+## 2026-11-24 -- Meld-style two-pane diff/compare
+
+### Done
+
+- **Compare Files**: Edit > Compare Files picks two files and opens the Meld-style diff window.
+- **Compare Two Tabs**: Edit > Compare Two Tabs now opens in the same diff window (was an inline overlay).
+- **Two-pane layout**: left/right panes with line numbers, monospace text, Jade green theme.
+- **SVG center gutter**: Bezier curves connecting changed regions (the Meld signature look).
+- **Word-level inline highlighting**: within changed lines, deleted words highlighted red, added green.
+- **Change navigation**: prev/next buttons + Alt+Up/Alt+Down, with counter ("2/5").
+- **Linked scroll**: both panes scroll together.
+- **Merge mode preserved**: external-edit conflicts still show accept/reject gutter buttons.
+- **Hatched pattern**: empty padding lines where one side has more lines than the other.
+
 ## 2026-11-19 -- External edit detection, merge window, layout fixes, collab fix (v0.3.0)
 
 ### Done

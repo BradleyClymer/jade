@@ -1,0 +1,54 @@
+name: iOS Build
+
+on:
+  push:
+    paths:
+      - 'ios/**'
+  pull_request:
+    paths:
+      - 'ios/**'
+
+jobs:
+  build:
+    runs-on: macos-15
+    defaults:
+      run:
+        working-directory: ios
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for iOS Simulator
+        run: |
+          xcodebuild build \
+            -project JadeMobile.xcodeproj \
+            -scheme JadeMobile \
+            -destination 'platform=iOS Simulator,name=iPhone 16,OS=latest' \
+            -configuration Debug \
+            CODE_SIGNING_ALLOWED=NO \
+            | xcpretty
+
+      - name: Archive for iOS (unsigned)
+        run: |
+          xcodebuild archive \
+            -project JadeMobile.xcodeproj \
+            -scheme JadeMobile \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/JadeMobile.xcarchive \
+            -configuration Release \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGN_IDENTITY="" \
+            | xcpretty
+
+      - name: Upload archive
+        uses: actions/upload-artifact@v4
+        with:
+          name: JadeMobile-archive
+          path: ios/build/JadeMobile.xcarchive
+          retention-days: 30
