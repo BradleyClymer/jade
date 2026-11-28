@@ -2,246 +2,669 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Merge</title>
+<title>Compare</title>
 <style>
   :root {
-    --bg-primary: #1a2e1a;
-    --bg-secondary: #243024;
-    --bg-deep: #0f1f0f;
+    --bg-deep: #0d1a0d;
+    --bg-main: #131f13;
+    --bg-surface: #1a2e1a;
+    --bg-elevated: #213521;
+    --bg-hover: #2a4229;
+    --bg-active: #304a30;
+    --border: #2a4229;
     --text-primary: #d4e8d4;
-    --text-muted: #7a9a7a;
-    --text-accent: #80c080;
-    --border-primary: #2a4a2a;
+    --text-secondary: #8faa8f;
+    --text-muted: #5a7a5a;
+    --text-accent: #7acc7a;
+    --del-bg: rgba(244, 67, 54, 0.12);
+    --del-hl: rgba(244, 67, 54, 0.30);
+    --add-bg: rgba(76, 175, 80, 0.12);
+    --add-hl: rgba(76, 175, 80, 0.30);
+    --curve-del: rgba(244, 67, 54, 0.35);
+    --curve-add: rgba(76, 175, 80, 0.35);
     --font-mono: "Cascadia Code", "Fira Code", "JetBrains Mono", "Consolas", monospace;
   }
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
     height: 100%;
-    background: var(--bg-primary);
+    background: var(--bg-main);
     color: var(--text-primary);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
     font-size: 13px;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
   }
-  #header {
-    padding: 10px 16px;
-    background: var(--bg-deep);
-    border-bottom: 1px solid var(--border-primary);
-    flex-shrink: 0;
-  }
-  #header h2 {
-    color: var(--text-accent);
-    font-size: 14px;
-    margin-bottom: 8px;
-  }
-  .actions {
+
+  /* Toolbar */
+  #toolbar {
     display: flex;
+    align-items: center;
     gap: 8px;
+    padding: 6px 12px;
+    background: var(--bg-deep);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
     flex-wrap: wrap;
   }
-  .actions button {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
+  #toolbar .label {
+    font-size: 11px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+  #toolbar .filename {
+    font-size: 12px;
+    color: var(--text-accent);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 300px;
+  }
+  #toolbar .spacer { flex: 1; }
+  .tb-btn {
+    background: var(--bg-elevated);
+    border: 1px solid var(--border);
     border-radius: 4px;
-    padding: 5px 14px;
+    padding: 4px 10px;
     color: var(--text-primary);
     cursor: pointer;
-    font-size: 12px;
+    font-size: 11px;
     font-family: inherit;
+    white-space: nowrap;
   }
-  .actions button:hover { background: var(--border-primary); }
-  .accept-disk-btn { border-color: #4caf50 !important; color: #4caf50 !important; }
-  .keep-session-btn { border-color: #2196f3 !important; color: #2196f3 !important; }
-  .apply-btn { border-color: #ff9800 !important; color: #ff9800 !important; }
-  #diff-area {
+  .tb-btn:hover { background: var(--bg-hover); }
+  .tb-btn:disabled { opacity: 0.4; cursor: default; }
+  .tb-btn.accent { border-color: var(--text-accent); color: var(--text-accent); }
+  .tb-btn.accept { border-color: #4caf50; color: #4caf50; }
+  .tb-btn.reject { border-color: #ef5350; color: #ef5350; }
+  .tb-btn.apply { border-color: #ff9800; color: #ff9800; }
+  .nav-group { display: flex; gap: 2px; }
+  .nav-group .tb-btn { padding: 4px 8px; font-size: 13px; }
+  #change-counter { font-size: 11px; color: var(--text-secondary); min-width: 50px; text-align: center; }
+
+  /* Main diff area */
+  #diff-container {
     flex: 1;
-    overflow: auto;
+    display: flex;
     min-height: 0;
-    padding: 0 8px 8px;
+    position: relative;
   }
-  table {
+  .pane {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    min-width: 0;
+  }
+  .pane::-webkit-scrollbar { width: 8px; }
+  .pane::-webkit-scrollbar-track { background: var(--bg-deep); }
+  .pane::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+  .pane::-webkit-scrollbar-thumb:hover { background: var(--bg-active); }
+
+  #gutter {
+    width: 48px;
+    flex-shrink: 0;
+    position: relative;
+    background: var(--bg-deep);
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+  }
+  #gutter svg {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
-    border-collapse: collapse;
+    pointer-events: none;
+  }
+  .gutter-btn {
+    position: absolute;
+    width: 22px;
+    height: 22px;
+    border-radius: 3px;
+    border: 1px solid var(--border);
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+  }
+  .gutter-btn:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .gutter-btn.left { left: 2px; }
+  .gutter-btn.right { right: 2px; }
+
+  /* Line rendering */
+  .line {
+    display: flex;
+    min-height: 20px;
+    line-height: 20px;
     font-family: var(--font-mono);
     font-size: 12px;
-    margin-top: 8px;
   }
-  .col-header td {
-    padding: 4px 8px;
-    font-weight: bold;
+  .line-num {
+    width: 44px;
+    min-width: 44px;
+    text-align: right;
+    padding-right: 8px;
     color: var(--text-muted);
-    font-size: 11px;
-    font-family: inherit;
-    border-bottom: 1px solid var(--border-primary);
-  }
-  td { padding: 1px 8px; white-space: pre-wrap; word-break: break-all; vertical-align: top; }
-  .num { width: 36px; text-align: right; padding-right: 6px; color: var(--text-muted); border-right: 1px solid var(--border-primary); user-select: none; }
-  .sep { width: 1px; background: var(--border-primary); padding: 0; }
-  .hunk-header td {
-    background: rgba(100, 181, 246, 0.15);
-    color: #64b5f6;
-    font-weight: bold;
-    padding: 3px 8px;
+    user-select: none;
+    flex-shrink: 0;
     font-size: 11px;
   }
-  .hunk-actions { float: right; display: flex; gap: 6px; }
-  .hunk-actions button {
-    background: var(--bg-secondary);
-    border: 1px solid var(--border-primary);
-    border-radius: 3px;
-    padding: 1px 8px;
-    font-size: 11px;
-    cursor: pointer;
-    color: var(--text-primary);
-    font-family: inherit;
+  .line-text {
+    flex: 1;
+    white-space: pre-wrap;
+    word-break: break-all;
+    padding: 0 8px 0 4px;
   }
-  .hunk-actions button:hover { background: var(--border-primary); }
-  .hunk-actions .accept { color: #4caf50; border-color: #4caf50; }
-  .hunk-actions .reject { color: #f44336; border-color: #f44336; }
-  .del-cell { background: rgba(244, 67, 54, 0.12); }
-  .add-cell { background: rgba(76, 175, 80, 0.12); }
-  tbody.hunk-accepted .hunk-header td { background: rgba(76, 175, 80, 0.2); }
-  tbody.hunk-rejected .hunk-header td { background: rgba(244, 67, 54, 0.2); }
-  #status {
-    padding: 4px 16px;
+  .line.del { background: var(--del-bg); }
+  .line.add { background: var(--add-bg); }
+  .line.del .line-text .hl { background: var(--del-hl); }
+  .line.add .line-text .hl { background: var(--add-hl); }
+  .line.empty {
+    background: repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 4px,
+      rgba(90,122,90,0.08) 4px,
+      rgba(90,122,90,0.08) 8px
+    );
+  }
+  .hunk-sep {
+    height: 1px;
+    background: var(--border);
+    margin: 0;
+  }
+
+  /* Current hunk highlight */
+  .line.current-hunk { outline: 1px solid var(--text-accent); outline-offset: -1px; }
+
+  /* Status bar */
+  #status-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 4px 12px;
     background: var(--bg-deep);
-    border-top: 1px solid var(--border-primary);
+    border-top: 1px solid var(--border);
     font-size: 11px;
     color: var(--text-muted);
     flex-shrink: 0;
   }
+  #status-bar .sep { width: 1px; height: 14px; background: var(--border); }
 </style>
 </head>
 <body>
-<div id="header">
-  <h2 id="title">External changes</h2>
-  <div class="actions">
-    <button class="accept-disk-btn" id="accept-all">Accept all disk changes</button>
-    <button class="keep-session-btn" id="keep-session">Keep session content</button>
-    <button class="apply-btn" id="apply-hunks" style="display:none">Apply selected hunks</button>
-    <button id="close-btn">Close (Esc)</button>
+<div id="toolbar">
+  <span class="label" id="left-label">Left</span>
+  <span class="filename" id="left-name"></span>
+  <span class="spacer"></span>
+  <div class="nav-group">
+    <button class="tb-btn" id="prev-btn" title="Previous change (Alt+Up)">&#9650;</button>
+    <span id="change-counter">0/0</span>
+    <button class="tb-btn" id="next-btn" title="Next change (Alt+Down)">&#9660;</button>
   </div>
+  <span class="spacer"></span>
+  <span class="filename" id="right-name"></span>
+  <span class="label" id="right-label">Right</span>
 </div>
-<div id="diff-area"><table id="diff-table"></table></div>
-<div id="status" id="status">Esc to close</div>
+
+<div id="merge-actions" style="display:none;padding:4px 12px;background:var(--bg-deep);border-bottom:1px solid var(--border);display:flex;gap:6px;flex-shrink:0;">
+  <button class="tb-btn accept" id="accept-all">Accept all disk changes</button>
+  <button class="tb-btn reject" id="keep-session">Keep session content</button>
+  <button class="tb-btn apply" id="apply-hunks" style="display:none">Apply selected hunks</button>
+  <span class="spacer" style="flex:1"></span>
+  <span id="merge-status" style="font-size:11px;color:var(--text-muted);align-self:center;"></span>
+</div>
+
+<div id="diff-container">
+  <div class="pane" id="left-pane"></div>
+  <div id="gutter"><svg id="gutter-svg"></svg></div>
+  <div class="pane" id="right-pane"></div>
+</div>
+
+<div id="status-bar">
+  <span id="summary">No differences</span>
+  <span class="sep"></span>
+  <span>Esc to close</span>
+</div>
+
 <script>
+(function() {
+  const leftPane = document.getElementById('left-pane');
+  const rightPane = document.getElementById('right-pane');
+  const gutterEl = document.getElementById('gutter');
+  const gutterSvg = document.getElementById('gutter-svg');
+  const mergeBar = document.getElementById('merge-actions');
+  const prevBtn = document.getElementById('prev-btn');
+  const nextBtn = document.getElementById('next-btn');
+  const changeCounter = document.getElementById('change-counter');
+  const summaryEl = document.getElementById('summary');
+  const mergeStatus = document.getElementById('merge-status');
+
+  let hunks = [];
+  let changeHunks = [];
+  let currentChangeIdx = -1;
+  let isMergeMode = false;
+  let mergeData = null;
+  let hunkDecisions = [];
+  let leftLineEls = [];
+  let rightLineEls = [];
+  let hunkRanges = [];
+  let syncing = false;
+
   function escapeHtml(s) {
     const d = document.createElement('div');
     d.textContent = s;
     return d.innerHTML;
   }
 
-  let mergeData = null;
-  let hunkCount = 0;
+  function computeWordDiff(oldLine, newLine) {
+    const oldWords = oldLine.split(/(\s+)/);
+    const newWords = newLine.split(/(\s+)/);
+    const n = oldWords.length, m = newWords.length;
 
-  window.merge.onData((data) => {
-    mergeData = data;
-    document.getElementById('title').textContent = 'External changes: ' + data.fileName;
-    renderDiff(data.hunks);
-  });
+    if (n * m > 50000) return { old: escapeHtml(oldLine), new: escapeHtml(newLine) };
 
-  function renderDiff(hunks) {
-    const table = document.getElementById('diff-table');
-    table.innerHTML = '';
+    const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+    for (let i = 1; i <= n; i++) {
+      for (let j = 1; j <= m; j++) {
+        dp[i][j] = oldWords[i-1] === newWords[j-1]
+          ? dp[i-1][j-1] + 1
+          : Math.max(dp[i-1][j], dp[i][j-1]);
+      }
+    }
 
-    const colHeader = document.createElement('tr');
-    colHeader.className = 'col-header';
-    colHeader.innerHTML = '<td class="num"></td><td style="width:50%">Session (yours)</td><td class="sep"></td><td class="num"></td><td style="width:50%">Disk (external)</td>';
-    table.appendChild(colHeader);
+    const lcs = [];
+    let i = n, j = m;
+    while (i > 0 && j > 0) {
+      if (oldWords[i-1] === newWords[j-1]) {
+        lcs.unshift({ oi: i-1, ni: j-1 });
+        i--; j--;
+      } else if (dp[i-1][j] >= dp[i][j-1]) {
+        i--;
+      } else {
+        j--;
+      }
+    }
 
-    hunkCount = 0;
+    let oldHtml = '', newHtml = '';
+    let oi = 0, ni = 0;
+    for (const m of lcs) {
+      if (oi < m.oi) oldHtml += '<span class="hl">' + escapeHtml(oldWords.slice(oi, m.oi).join('')) + '</span>';
+      if (ni < m.ni) newHtml += '<span class="hl">' + escapeHtml(newWords.slice(ni, m.ni).join('')) + '</span>';
+      oldHtml += escapeHtml(oldWords[m.oi]);
+      newHtml += escapeHtml(newWords[m.ni]);
+      oi = m.oi + 1;
+      ni = m.ni + 1;
+    }
+    if (oi < n) oldHtml += '<span class="hl">' + escapeHtml(oldWords.slice(oi).join('')) + '</span>';
+    if (ni < m) newHtml += '<span class="hl">' + escapeHtml(newWords.slice(ni).join('')) + '</span>';
+
+    return { old: oldHtml, new: newHtml };
+  }
+
+  function makeLine(num, text, cls) {
+    const div = document.createElement('div');
+    div.className = 'line' + (cls ? ' ' + cls : '');
+    const numSpan = document.createElement('span');
+    numSpan.className = 'line-num';
+    numSpan.textContent = num || '';
+    const textSpan = document.createElement('span');
+    textSpan.className = 'line-text';
+    if (typeof text === 'string' && text.includes('<span')) {
+      textSpan.innerHTML = text;
+    } else {
+      textSpan.textContent = text || '';
+    }
+    div.appendChild(numSpan);
+    div.appendChild(textSpan);
+    return div;
+  }
+
+  function render(hunksData) {
+    hunks = hunksData;
+    leftPane.innerHTML = '';
+    rightPane.innerHTML = '';
+    leftLineEls = [];
+    rightLineEls = [];
+    hunkRanges = [];
+    changeHunks = [];
+
+    let changeCount = 0;
+
     for (const hunk of hunks) {
       if (hunk.type === 'context') {
         for (let i = 0; i < hunk.lines.length; i++) {
-          const tr = document.createElement('tr');
-          tr.innerHTML = '<td class="num">' + (hunk.startA + i + 1) + '</td><td>' + escapeHtml(hunk.lines[i]) + '</td><td class="sep"></td><td class="num">' + (hunk.startB + i + 1) + '</td><td>' + escapeHtml(hunk.lines[i]) + '</td>';
-          table.appendChild(tr);
+          const lEl = makeLine(hunk.startA + i + 1, hunk.lines[i], '');
+          const rEl = makeLine(hunk.startB + i + 1, hunk.lines[i], '');
+          leftPane.appendChild(lEl);
+          rightPane.appendChild(rEl);
+          leftLineEls.push(lEl);
+          rightLineEls.push(rEl);
         }
       } else {
-        hunkCount++;
-        const tbody = document.createElement('tbody');
-        const headerRow = document.createElement('tr');
-        headerRow.className = 'hunk-header';
-        const td = document.createElement('td');
-        td.colSpan = 5;
-        const actions = document.createElement('span');
-        actions.className = 'hunk-actions';
-        const acceptBtn = document.createElement('button');
-        acceptBtn.className = 'accept';
-        acceptBtn.textContent = 'Accept disk';
-        const rejectBtn = document.createElement('button');
-        rejectBtn.className = 'reject';
-        rejectBtn.textContent = 'Keep session';
-        actions.appendChild(acceptBtn);
-        actions.appendChild(rejectBtn);
-        td.appendChild(document.createTextNode('@@ change @@'));
-        td.appendChild(actions);
-        headerRow.appendChild(td);
-        tbody.appendChild(headerRow);
+        changeCount++;
+        const hunkIdx = changeHunks.length;
+        changeHunks.push(hunk);
 
         const maxRows = Math.max(hunk.delLines.length, hunk.addLines.length);
+        const rangeStart = leftLineEls.length;
+
         for (let i = 0; i < maxRows; i++) {
-          const tr = document.createElement('tr');
           const hasDel = i < hunk.delLines.length;
           const hasAdd = i < hunk.addLines.length;
-          const numA = hasDel ? String(hunk.startA + i + 1) : '';
-          const numB = hasAdd ? String(hunk.startB + i + 1) : '';
-          const textA = hasDel ? escapeHtml(hunk.delLines[i]) : '';
-          const textB = hasAdd ? escapeHtml(hunk.addLines[i]) : '';
-          tr.innerHTML = '<td class="num">' + numA + '</td><td class="' + (hasDel ? 'del-cell' : '') + '">' + textA + '</td><td class="sep"></td><td class="num">' + numB + '</td><td class="' + (hasAdd ? 'add-cell' : '') + '">' + textB + '</td>';
-          tbody.appendChild(tr);
+
+          let leftHtml = hasDel ? escapeHtml(hunk.delLines[i]) : '';
+          let rightHtml = hasAdd ? escapeHtml(hunk.addLines[i]) : '';
+
+          if (hasDel && hasAdd) {
+            const wd = computeWordDiff(hunk.delLines[i], hunk.addLines[i]);
+            leftHtml = wd.old;
+            rightHtml = wd.new;
+          }
+
+          const lCls = hasDel ? 'del' : 'empty';
+          const rCls = hasAdd ? 'add' : 'empty';
+          const lNum = hasDel ? String(hunk.startA + i + 1) : '';
+          const rNum = hasAdd ? String(hunk.startB + i + 1) : '';
+
+          const lEl = makeLine(lNum, leftHtml, lCls);
+          const rEl = makeLine(rNum, rightHtml, rCls);
+          lEl.dataset.hunk = hunkIdx;
+          rEl.dataset.hunk = hunkIdx;
+          leftPane.appendChild(lEl);
+          rightPane.appendChild(rEl);
+          leftLineEls.push(lEl);
+          rightLineEls.push(rEl);
         }
 
-        acceptBtn.addEventListener('click', () => {
-          tbody.classList.remove('hunk-rejected');
-          tbody.classList.add('hunk-accepted');
-          updateApplyButton();
-        });
-        rejectBtn.addEventListener('click', () => {
-          tbody.classList.remove('hunk-accepted');
-          tbody.classList.add('hunk-rejected');
-          updateApplyButton();
-        });
+        hunkRanges.push({ start: rangeStart, end: leftLineEls.length - 1, hunkIdx });
 
-        table.appendChild(tbody);
+        if (hunk.type === 'change') {
+          const sepL = document.createElement('div');
+          sepL.className = 'hunk-sep';
+          const sepR = document.createElement('div');
+          sepR.className = 'hunk-sep';
+          leftPane.appendChild(sepL);
+          rightPane.appendChild(sepR);
+        }
       }
     }
-    if (hunkCount > 1) document.getElementById('apply-hunks').style.display = '';
+
+    const adds = hunks.filter(h => h.type === 'change').reduce((s, h) => s + h.addLines.length, 0);
+    const dels = hunks.filter(h => h.type === 'change').reduce((s, h) => s + h.delLines.length, 0);
+    summaryEl.textContent = changeCount === 0
+      ? 'Files are identical'
+      : changeCount + ' change' + (changeCount === 1 ? '' : 's') + ' (+' + adds + ' -' + dels + ')';
+
+    currentChangeIdx = changeHunks.length > 0 ? 0 : -1;
+    updateChangeCounter();
+    drawGutter();
+
+    if (currentChangeIdx >= 0) scrollToChange(0);
   }
 
-  function updateApplyButton() {
-    const decided = document.querySelectorAll('tbody.hunk-accepted, tbody.hunk-rejected').length;
-    document.getElementById('status').textContent = decided + ' of ' + hunkCount + ' hunks decided';
+  function updateChangeCounter() {
+    changeCounter.textContent = changeHunks.length === 0
+      ? '0/0'
+      : (currentChangeIdx + 1) + '/' + changeHunks.length;
+    prevBtn.disabled = currentChangeIdx <= 0;
+    nextBtn.disabled = currentChangeIdx >= changeHunks.length - 1;
   }
 
-  function getHunkDecisions() {
-    const tbodies = document.querySelectorAll('#diff-table tbody');
-    return Array.from(tbodies).map(tb => tb.classList.contains('hunk-accepted'));
+  function scrollToChange(idx) {
+    if (idx < 0 || idx >= hunkRanges.length) return;
+    currentChangeIdx = idx;
+    updateChangeCounter();
+
+    const range = hunkRanges[idx];
+    const leftEl = leftLineEls[range.start];
+    const rightEl = rightLineEls[range.start];
+    if (leftEl) {
+      leftEl.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }
 
+  function drawGutter() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    gutterSvg.innerHTML = '';
+
+    const leftH = leftPane.scrollHeight;
+    const rightH = rightPane.scrollHeight;
+    const maxH = Math.max(leftH, rightH, 1);
+    gutterSvg.setAttribute('height', maxH);
+    gutterSvg.style.height = maxH + 'px';
+
+    const gw = gutterEl.clientWidth;
+
+    const existingBtns = gutterEl.querySelectorAll('.gutter-btn');
+    existingBtns.forEach(b => b.remove());
+
+    for (let ci = 0; ci < hunkRanges.length; ci++) {
+      const range = hunkRanges[ci];
+      const lTop = leftLineEls[range.start].offsetTop;
+      const lBot = leftLineEls[range.end].offsetTop + leftLineEls[range.end].offsetHeight;
+      const rTop = rightLineEls[range.start].offsetTop;
+      const rBot = rightLineEls[range.end].offsetTop + rightLineEls[range.end].offsetHeight;
+
+      const hunk = changeHunks[ci];
+      const color = hunk.addLines.length > 0 && hunk.delLines.length > 0
+        ? 'var(--curve-add)' : hunk.addLines.length > 0 ? 'var(--curve-add)' : 'var(--curve-del)';
+
+      const path = document.createElementNS(svgNS, 'path');
+      const cp = gw * 0.4;
+      const d = `M 0,${lTop} C ${cp},${lTop} ${gw - cp},${rTop} ${gw},${rTop} L ${gw},${rBot} C ${gw - cp},${rBot} ${cp},${lBot} 0,${lBot} Z`;
+      path.setAttribute('d', d);
+      path.setAttribute('fill', color);
+      path.setAttribute('stroke', 'none');
+      gutterSvg.appendChild(path);
+
+      if (isMergeMode) {
+        const midY = (lTop + lBot + rTop + rBot) / 4 - 11;
+
+        const btnRight = document.createElement('button');
+        btnRight.className = 'gutter-btn right';
+        btnRight.style.top = midY + 'px';
+        btnRight.innerHTML = '&#9654;';
+        btnRight.title = 'Accept disk change';
+        btnRight.dataset.hunk = ci;
+        btnRight.addEventListener('click', () => {
+          hunkDecisions[ci] = true;
+          updateMergeStatus();
+          highlightDecided(ci);
+        });
+        gutterEl.appendChild(btnRight);
+
+        const btnLeft = document.createElement('button');
+        btnLeft.className = 'gutter-btn left';
+        btnLeft.style.top = midY + 'px';
+        btnLeft.innerHTML = '&#9664;';
+        btnLeft.title = 'Keep session';
+        btnLeft.dataset.hunk = ci;
+        btnLeft.addEventListener('click', () => {
+          hunkDecisions[ci] = false;
+          updateMergeStatus();
+          highlightDecided(ci);
+        });
+        gutterEl.appendChild(btnLeft);
+      }
+    }
+  }
+
+  function highlightDecided(ci) {
+    const range = hunkRanges[ci];
+    for (let i = range.start; i <= range.end; i++) {
+      const lEl = leftLineEls[i];
+      const rEl = rightLineEls[i];
+      if (hunkDecisions[ci] === true) {
+        lEl.style.opacity = '0.3';
+        rEl.style.opacity = '1';
+      } else if (hunkDecisions[ci] === false) {
+        lEl.style.opacity = '1';
+        rEl.style.opacity = '0.3';
+      }
+    }
+  }
+
+  function updateMergeStatus() {
+    const decided = hunkDecisions.filter(d => d !== null).length;
+    mergeStatus.textContent = decided + '/' + changeHunks.length + ' decided';
+    const applyBtn = document.getElementById('apply-hunks');
+    if (decided > 0 && decided < changeHunks.length) {
+      applyBtn.style.display = '';
+    } else if (decided === changeHunks.length && changeHunks.length > 0) {
+      applyBtn.style.display = '';
+    }
+  }
+
+  // Linked scroll
+  leftPane.addEventListener('scroll', () => {
+    if (syncing) return;
+    syncing = true;
+    rightPane.scrollTop = leftPane.scrollTop;
+    syncing = false;
+    drawGutter();
+  });
+  rightPane.addEventListener('scroll', () => {
+    if (syncing) return;
+    syncing = true;
+    leftPane.scrollTop = rightPane.scrollTop;
+    syncing = false;
+    drawGutter();
+  });
+
+  // Navigation
+  prevBtn.addEventListener('click', () => {
+    if (currentChangeIdx > 0) scrollToChange(currentChangeIdx - 1);
+  });
+  nextBtn.addEventListener('click', () => {
+    if (currentChangeIdx < changeHunks.length - 1) scrollToChange(currentChangeIdx + 1);
+  });
+
+  // Merge actions
   document.getElementById('accept-all').addEventListener('click', () => {
     window.merge.sendResult({ action: 'accept-all', tabId: mergeData.tabId });
     window.close();
   });
-
   document.getElementById('keep-session').addEventListener('click', () => {
     window.merge.sendResult({ action: 'keep-session', tabId: mergeData.tabId });
     window.close();
   });
-
   document.getElementById('apply-hunks').addEventListener('click', () => {
-    window.merge.sendResult({ action: 'apply-hunks', tabId: mergeData.tabId, decisions: getHunkDecisions() });
+    window.merge.sendResult({ action: 'apply-hunks', tabId: mergeData.tabId, decisions: hunkDecisions });
     window.close();
   });
 
-  document.getElementById('close-btn').addEventListener('click', () => {
-    window.close();
-  });
-
+  // Keyboard
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') window.close();
+    if (e.altKey && e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (currentChangeIdx > 0) scrollToChange(currentChangeIdx - 1);
+    }
+    if (e.altKey && e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (currentChangeIdx < changeHunks.length - 1) scrollToChange(currentChangeIdx + 1);
+    }
   });
+
+  // Redraw gutter on resize
+  window.addEventListener('resize', () => drawGutter());
+
+  // --- MERGE MODE (external edit) ---
+  window.merge.onData((data) => {
+    isMergeMode = true;
+    mergeData = data;
+    mergeBar.style.display = 'flex';
+    document.getElementById('left-label').textContent = 'Session';
+    document.getElementById('right-label').textContent = 'Disk';
+    document.getElementById('left-name').textContent = data.fileName || '';
+    document.getElementById('right-name').textContent = data.fileName || '';
+    document.title = 'Merge: ' + (data.fileName || 'External Changes');
+
+    hunkDecisions = data.hunks.filter(h => h.type === 'change').map(() => null);
+    render(data.hunks);
+
+    if (changeHunks.length > 1) {
+      document.getElementById('apply-hunks').style.display = '';
+    }
+  });
+
+  // --- COMPARE MODE (standalone file compare) ---
+  if (window.merge.onCompareData) {
+    window.merge.onCompareData((data) => {
+      isMergeMode = false;
+      mergeBar.style.display = 'none';
+      document.getElementById('left-label').textContent = '';
+      document.getElementById('right-label').textContent = '';
+      document.getElementById('left-name').textContent = data.leftName || 'Left';
+      document.getElementById('right-name').textContent = data.rightName || 'Right';
+      document.title = 'Compare: ' + (data.leftName || '') + ' vs ' + (data.rightName || '');
+
+      const lineHunks = computeHunks(data.leftText, data.rightText);
+      render(lineHunks);
+    });
+  }
+
+  function computeHunks(textA, textB) {
+    const linesA = textA.split('\n');
+    const linesB = textB.split('\n');
+    const n = linesA.length, m = linesB.length;
+
+    const hashB = new Map();
+    linesB.forEach((l, i) => {
+      if (!hashB.has(l)) hashB.set(l, []);
+      hashB.get(l).push(i);
+    });
+
+    const matches = [];
+    let bStart = 0;
+    for (let a = 0; a < n; a++) {
+      const positions = hashB.get(linesA[a]);
+      if (!positions) continue;
+      for (const b of positions) {
+        if (b >= bStart) {
+          matches.push([a, b]);
+          bStart = b + 1;
+          break;
+        }
+      }
+    }
+
+    const rawHunks = [];
+    let posA = 0, posB = 0;
+    for (const [mA, mB] of matches) {
+      if (mA > posA || mB > posB) {
+        rawHunks.push({ type: 'change', startA: posA, startB: posB, delLines: linesA.slice(posA, mA), addLines: linesB.slice(posB, mB) });
+      }
+      const ctxStart = rawHunks.length > 0 && rawHunks[rawHunks.length - 1].type === 'context' ? rawHunks[rawHunks.length - 1] : null;
+      if (ctxStart) {
+        ctxStart.lines.push(linesA[mA]);
+      } else {
+        rawHunks.push({ type: 'context', startA: mA, startB: mB, lines: [linesA[mA]] });
+      }
+      posA = mA + 1;
+      posB = mB + 1;
+    }
+    if (posA < n || posB < m) {
+      rawHunks.push({ type: 'change', startA: posA, startB: posB, delLines: linesA.slice(posA), addLines: linesB.slice(posB) });
+    }
+
+    const trimmed = [];
+    for (const h of rawHunks) {
+      if (h.type === 'context' && h.lines.length > 7) {
+        trimmed.push({ type: 'context', startA: h.startA, startB: h.startB, lines: h.lines.slice(0, 3) });
+        trimmed.push({ type: 'context', startA: h.startA + h.lines.length - 3, startB: h.startB + h.lines.length - 3, lines: h.lines.slice(-3) });
+      } else {
+        trimmed.push(h);
+      }
+    }
+    return trimmed;
+  }
+})();
 </script>
 </body>
 </html>

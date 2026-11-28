@@ -199,6 +199,8 @@
 - [x] Meld-like diff interface for external edits: when an outside change is detected, open a side-by-side diff to accept/reject individual hunks, or offer simple "accept all disk changes" vs "keep unsaved session" choices -- 2026-11-19
 - [ ] Scrollbar change markers: highlight changed regions in the scrollbar gutter with orange markers (like Spyder/VS Code), so the user can see at a glance where external edits land in a long document
 - [ ] Merge dialog scroll-snap: clicking in one diff pane scrolls the other to align at the same hunk
+- [ ] Full Meld-style diff/merge (inspired by GNOME Meld, credit to Kai Willadsen et al.): two- and three-way file comparison with live updates, change-block navigation and operations, text filtering to ignore irrelevant differences, three-way merge with conflict handling and base version display, folder comparison (missing/modified files, drill into file diff), and version control integration (git status, commit, push, `git mergetool` compatibility). Note: Meld itself is GPLv2+/Python/GTK -- this is a from-scratch implementation in JS/Electron, not a code port, so Jade stays MIT.
+- [ ] Code signing certificate for Windows builds (eliminates SmartScreen "unverified publisher" warning; standard cert ~$70-200/yr, or Microsoft Trusted Signing ~$10/mo via Azure)
 
 ### Cross-platform notes
 

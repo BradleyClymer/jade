@@ -65,4 +65,5 @@ contextBridge.exposeInMainWorld('jade', {
   onFileChangedOnDisk: (cb) => ipcRenderer.on('file-changed-on-disk', (_, filePath) => cb(filePath)),
   openMergeWindow: (data) => ipcRenderer.invoke('open-merge-window', data),
   onMergeResult: (cb) => ipcRenderer.on('merge-result', (_, result) => cb(result)),
+  openCompareWindow: (data) => ipcRenderer.invoke('open-compare-window', data),
 });

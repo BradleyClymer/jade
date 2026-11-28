@@ -2786,7 +2786,7 @@ class JadeApp {
       row.style.cssText = 'margin-bottom:8px; display:flex; align-items:center; gap:8px;';
       row.innerHTML = `<label style="min-width:50px; font-size:13px; color:var(--text-muted)">${label}</label>`;
       const sel = document.createElement('select');
-      sel.style.cssText = 'flex:1; background:var(--bg-secondary); border:1px solid var(--border-primary); color:var(--text-primary); padding:4px 8px; border-radius:4px; font-size:13px;';
+      sel.style.cssText = 'flex:1; background:var(--bg-elevated); border:1px solid var(--border); color:var(--text-primary); padding:4px 8px; border-radius:4px; font-size:13px;';
       this.tabs.forEach((tab, i) => {
         const opt = document.createElement('option');
         opt.value = i;
@@ -2815,7 +2815,12 @@ class JadeApp {
       const contentA = tabA === this.editorTab ? this.editor.state.doc.toString() : (tabA.editorState ? tabA.editorState.doc.toString() : tabA.savedContent);
       const contentB = tabB === this.editorTab ? this.editor.state.doc.toString() : (tabB.editorState ? tabB.editorState.doc.toString() : tabB.savedContent);
       overlay.remove();
-      this.showTabDiff(tabA.name, contentA, tabB.name, contentB);
+      window.jade.openCompareWindow({
+        leftName: tabA.name,
+        rightName: tabB.name,
+        leftText: contentA,
+        rightText: contentB,
+      });
     });
     const cancelBtn = document.createElement('button');
     cancelBtn.className = 'collab-action-btn collab-leave-btn';
@@ -2824,60 +2829,6 @@ class JadeApp {
     btnRow.appendChild(compareBtn);
     btnRow.appendChild(cancelBtn);
     dialog.appendChild(btnRow);
-    overlay.appendChild(dialog);
-    document.body.appendChild(overlay);
-    overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });
-  }
-
-  showTabDiff(nameA, contentA, nameB, contentB) {
-    const linesA = contentA.split('\n');
-    const linesB = contentB.split('\n');
-    const maxLen = Math.max(linesA.length, linesB.length);
-
-    const overlay = document.createElement('div');
-    overlay.className = 'diff-overlay';
-    const dialog = document.createElement('div');
-    dialog.className = 'diff-dialog';
-    dialog.style.cssText = 'width:90vw; max-width:1200px; max-height:80vh; overflow:auto;';
-    dialog.innerHTML = `<h3 style="margin:0 0 12px">${this.escapeHtml(nameA)} vs ${this.escapeHtml(nameB)}</h3>`;
-
-    const table = document.createElement('table');
-    table.style.cssText = 'width:100%; border-collapse:collapse; font-family:monospace; font-size:12px;';
-
-    for (let i = 0; i < maxLen; i++) {
-      const a = i < linesA.length ? linesA[i] : '';
-      const b = i < linesB.length ? linesB[i] : '';
-      const tr = document.createElement('tr');
-      const isDiff = a !== b;
-      tr.style.background = isDiff ? 'rgba(200,100,50,0.15)' : 'transparent';
-
-      const tdNum = document.createElement('td');
-      tdNum.style.cssText = 'width:40px; text-align:right; padding:1px 6px; color:var(--text-muted); border-right:1px solid var(--border-primary); user-select:none;';
-      tdNum.textContent = i + 1;
-      tr.appendChild(tdNum);
-
-      const tdA = document.createElement('td');
-      tdA.style.cssText = 'width:50%; padding:1px 8px; white-space:pre-wrap; word-break:break-all;' +
-        (isDiff && a ? 'background:rgba(200,50,50,0.2);' : '');
-      tdA.textContent = a;
-      tr.appendChild(tdA);
-
-      const tdB = document.createElement('td');
-      tdB.style.cssText = 'width:50%; padding:1px 8px; white-space:pre-wrap; word-break:break-all; border-left:1px solid var(--border-primary);' +
-        (isDiff && b ? 'background:rgba(50,200,50,0.2);' : '');
-      tdB.textContent = b;
-      tr.appendChild(tdB);
-
-      table.appendChild(tr);
-    }
-    dialog.appendChild(table);
-
-    const closeBtn = document.createElement('button');
-    closeBtn.className = 'diff-close';
-    closeBtn.textContent = 'Close';
-    closeBtn.style.marginTop = '12px';
-    closeBtn.addEventListener('click', () => overlay.remove());
-    dialog.appendChild(closeBtn);
     overlay.appendChild(dialog);
     document.body.appendChild(overlay);
     overlay.addEventListener('click', (e) => { if (e.target === overlay) overlay.remove(); });

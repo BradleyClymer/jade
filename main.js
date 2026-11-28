@@ -306,6 +306,35 @@ function buildMenu() {
             if (win) win.webContents.send('diff-tabs');
           },
         },
+        {
+          label: 'Compare Files...',
+          click: async () => {
+            const win = getActiveWindow();
+            if (!win) return;
+            const { canceled, filePaths } = await dialog.showOpenDialog(win, {
+              title: 'Select two files to compare',
+              properties: ['openFile', 'multiSelections'],
+              filters: [
+                { name: 'All Files', extensions: ['*'] },
+              ],
+            });
+            if (canceled || filePaths.length < 2) return;
+            const leftPath = filePaths[0];
+            const rightPath = filePaths[1];
+            try {
+              const leftText = await fs.promises.readFile(leftPath, 'utf-8');
+              const rightText = await fs.promises.readFile(rightPath, 'utf-8');
+              openCompareWindow(win, {
+                leftName: path.basename(leftPath),
+                rightName: path.basename(rightPath),
+                leftText,
+                rightText,
+              });
+            } catch (err) {
+              dialog.showErrorBox('Compare Error', err.message);
+            }
+          },
+        },
         { type: 'separator' },
         {
           label: 'Table Editor...',
@@ -519,7 +548,7 @@ function buildMenu() {
               type: 'info',
               title: 'About Jade',
               message: 'Jade Markdown Editor',
-              detail: `Version ${app.getVersion()}${gitHash ? ' (' + gitHash + ')' : ''}\nA lightweight Markdown editor with live preview.\nNo vaults. No bloat. Just Markdown.`,
+              detail: `Version ${app.getVersion()}${gitHash ? ' (' + gitHash + ')' : ''}\nA lightweight Markdown editor with live preview.\nNo vaults. No bloat. Just Markdown.\n\nDiff/merge interface inspired by Meld (Kai Willadsen et al.)\nhttps://meldmerge.org`,
             });
           },
         },
@@ -529,6 +558,31 @@ function buildMenu() {
 
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
 }
+
+function openCompareWindow(parentWin, data) {
+  const compareWin = new BrowserWindow({
+    width: 1100,
+    height: 700,
+    parent: parentWin || undefined,
+    modal: false,
+    title: 'Compare: ' + (data.leftName || '') + ' vs ' + (data.rightName || ''),
+    webPreferences: {
+      preload: path.join(__dirname, 'merge-preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+  compareWin.setMenuBarVisibility(false);
+  compareWin.loadFile(path.join(__dirname, 'renderer', 'merge-window.html'));
+  compareWin.webContents.on('did-finish-load', () => {
+    compareWin.webContents.send('compare-data', data);
+  });
+}
+
+ipcMain.handle('open-compare-window', (event, data) => {
+  const parentWin = BrowserWindow.fromWebContents(event.sender);
+  openCompareWindow(parentWin, data);
+});
 
 // IPC handlers for file operations
 ipcMain.handle('read-file', async (event, filePath) => {

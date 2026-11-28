@@ -133,6 +133,10 @@ The renderer uses ES module imports (CodeMirror 6, markdown-it, highlight.js). `
 | Cycle views | Ctrl+P |
 | Zoom in/out/reset | Ctrl+= / Ctrl+- / Ctrl+0 |
 
+## Acknowledgments
+
+The diff/merge interface is inspired by [Meld](https://meldmerge.org) by Kai Willadsen et al. Meld is an excellent visual diff and merge tool for files, directories, and version-controlled projects, licensed under GPLv2+. Jade's implementation is written from scratch in JavaScript/Electron and does not share code with Meld.
+
 ## License
 
 MIT
