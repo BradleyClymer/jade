@@ -14,10 +14,15 @@ let windows = [];
 let recentFiles = [];
 const fileWatchers = new Map();
 
-let gitHash = '';
-try {
-  gitHash = execSync('git rev-parse --short HEAD', { cwd: __dirname, encoding: 'utf8', timeout: 3000 }).trim();
-} catch (_) {}
+let gitHash = null;
+function getGitHash() {
+  if (gitHash === null) {
+    try {
+      gitHash = execSync('git rev-parse --short HEAD', { cwd: __dirname, encoding: 'utf8', timeout: 3000 }).trim();
+    } catch (_) { gitHash = ''; }
+  }
+  return gitHash;
+}
 
 function createWindow(filePath) {
   const win = new BrowserWindow({
@@ -548,7 +553,7 @@ function buildMenu() {
               type: 'info',
               title: 'About Jade',
               message: 'Jade Markdown Editor',
-              detail: `Version ${app.getVersion()}${gitHash ? ' (' + gitHash + ')' : ''}\nA lightweight Markdown editor with live preview.\nNo vaults. No bloat. Just Markdown.\n\nDiff/merge interface inspired by Meld (Kai Willadsen et al.)\nhttps://meldmerge.org`,
+              detail: `Version ${app.getVersion()}${getGitHash() ? ' (' + getGitHash() + ')' : ''}\nA lightweight Markdown editor with live preview.\nNo vaults. No bloat. Just Markdown.\n\nDiff/merge interface inspired by Meld (Kai Willadsen et al.)\nhttps://meldmerge.org`,
             });
           },
         },
