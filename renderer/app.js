@@ -10,11 +10,7 @@ import { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap } 
 import { tags } from '@lezer/highlight';
 import { vim } from '@replit/codemirror-vim';
 import { latex as latexLang } from 'codemirror-lang-latex';
-import * as Y from 'yjs';
-import { WebrtcProvider } from 'y-webrtc';
-import { yCollab } from 'y-codemirror.next';
 import MarkdownIt from 'markdown-it';
-import mermaid from 'mermaid';
 import katex from 'katex';
 import hljs from 'highlight.js/lib/core';
 
@@ -131,8 +127,19 @@ hljs.registerLanguage('txt', plaintext);
 hljs.registerLanguage('text', plaintext);
 hljs.registerLanguage('log', plaintext);
 
-// Mermaid config
-mermaid.initialize({
+// Mermaid is about 2 MB with its layout engines, so it loads on first use.
+let mermaidPromise = null;
+function loadMermaid() {
+  if (!mermaidPromise) {
+    mermaidPromise = import('mermaid').then(({ default: mermaid }) => {
+      mermaid.initialize(MERMAID_CONFIG);
+      return mermaid;
+    });
+  }
+  return mermaidPromise;
+}
+
+const MERMAID_CONFIG = {
   startOnLoad: false,
   theme: 'dark',
   themeVariables: {
@@ -149,7 +156,7 @@ mermaid.initialize({
     titleColor: '#c8e6d0',
     edgeLabelBackground: '#1a2e1a',
   },
-});
+};
 let mermaidCounter = 0;
 
 // Markdown renderer
@@ -1426,7 +1433,8 @@ class JadeApp {
     const mermaidEls = this.previewContent.querySelectorAll('pre.mermaid');
     if (mermaidEls.length > 0) {
       try {
-        await mermaid.run({ nodes: mermaidEls });
+        const mermaid = await loadMermaid();
+        await mermaid.run({ nodes: [...mermaidEls].filter(el => el.isConnected) });
       } catch (_) {}
     }
   }
@@ -3009,22 +3017,31 @@ class JadeApp {
     return 'jade-' + id;
   }
 
-  startCollabSession() {
-    if (this.collabActive) return;
+  async startCollabSession() {
+    if (this.collabActive || this._collabLoading) return;
     this.collabRoomId = this.generateRoomId();
-    this._initCollab(this.editor.state.doc.toString());
+    await this._initCollab(this.editor.state.doc.toString());
     this.updateCollabPanel();
   }
 
-  joinCollabSession(roomId) {
-    if (this.collabActive) return;
+  async joinCollabSession(roomId) {
+    if (this.collabActive || this._collabLoading) return;
     if (!roomId || !roomId.trim()) return;
     this.collabRoomId = roomId.trim();
-    this._initCollab(null);
+    await this._initCollab(null);
     this.updateCollabPanel();
   }
 
-  _initCollab(initialContent) {
+  async _initCollab(initialContent) {
+    this._collabLoading = true;
+    let Y, WebrtcProvider, yCollab;
+    try {
+      [Y, { WebrtcProvider }, { yCollab }] = await Promise.all([
+        import('yjs'), import('y-webrtc'), import('y-codemirror.next'),
+      ]);
+    } finally {
+      this._collabLoading = false;
+    }
     this.generateCollabColor();
     this.collabDoc = new Y.Doc();
     this.collabText = this.collabDoc.getText('codemirror');

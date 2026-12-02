@@ -32,6 +32,7 @@
       "renderer/**/*",
       "dist/bundle.js",
       "dist/bundle.js.map",
+      "dist/chunks/*.js",
       "dist/katex.min.css",
       "dist/fonts/**/*",
       "dist/words.txt",

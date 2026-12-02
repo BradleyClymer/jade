@@ -2,13 +2,18 @@ const esbuild = require('esbuild');
 const path = require('path');
 const fs = require('fs');
 
+// Chunk names carry content hashes, so clear old ones before each build.
+fs.rmSync(path.join(__dirname, 'dist', 'chunks'), { recursive: true, force: true });
+
 esbuild.build({
-  entryPoints: [path.join(__dirname, 'renderer', 'app.js')],
+  entryPoints: { bundle: path.join(__dirname, 'renderer', 'app.js') },
   bundle: true,
-  outfile: path.join(__dirname, 'dist', 'bundle.js'),
+  outdir: path.join(__dirname, 'dist'),
+  chunkNames: 'chunks/[name]-[hash]',
+  splitting: true,
   platform: 'browser',
-  format: 'iife',
-  minify: false,
+  format: 'esm',
+  minify: true,
   sourcemap: true,
   define: {
     'process.env.NODE_ENV': '"production"',
