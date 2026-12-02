@@ -24,6 +24,16 @@ function getGitHash() {
   return gitHash;
 }
 
+// File passed on the command line, read while the renderer is still loading so
+// the boot script can paint it on the first frame. Handed out once per window.
+const initialFiles = new Map();
+
+ipcMain.handle('get-initial-file', (event) => {
+  const pending = initialFiles.get(event.sender.id);
+  initialFiles.delete(event.sender.id);
+  return pending || null;
+});
+
 function createWindow(filePath) {
   const win = new BrowserWindow({
     width: 1200,
@@ -40,14 +50,17 @@ function createWindow(filePath) {
     show: false,
   });
 
+  if (filePath) {
+    initialFiles.set(win.webContents.id, fs.promises.readFile(filePath, 'utf-8')
+      .then(content => ({ path: filePath, content }))
+      .catch(() => ({ path: filePath, content: null })));
+  }
+  const wcId = win.webContents.id;
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
 
   win.once('ready-to-show', () => {
     win.maximize();
     win.show();
-    if (filePath) {
-      win.webContents.send('open-file', filePath);
-    }
   });
 
   win.on('close', (e) => {
@@ -56,6 +69,7 @@ function createWindow(filePath) {
   });
 
   win.on('closed', () => {
+    initialFiles.delete(wcId);
     windows = windows.filter(w => w !== win);
   });
 

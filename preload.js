@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('jade', {
   readFile: (filePath) => ipcRenderer.invoke('read-file', filePath),
+  getInitialFile: () => ipcRenderer.invoke('get-initial-file'),
   writeFile: (filePath, content) => ipcRenderer.invoke('write-file', filePath, content),
   saveDialog: () => ipcRenderer.invoke('save-dialog'),
   confirmDiscard: (fileName) => ipcRenderer.invoke('confirm-discard', fileName),

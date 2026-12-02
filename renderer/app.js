@@ -433,6 +433,7 @@ class JadeApp {
 
     this.initEditor();
     this.initLayout();
+    document.body.classList.remove('booting');
     if (this.viewMode !== 'split') this.setViewMode(this.viewMode);
     this.initDivider();
     this.initDragDrop();
@@ -454,7 +455,7 @@ class JadeApp {
     // Apply saved theme
     this.setTheme(this.currentTheme);
 
-    // Restore previous session or open blank tab
+    // Show the file from the command line first, then restore the rest of the session
     this.restoreSession();
   }
 
@@ -1291,8 +1292,11 @@ class JadeApp {
 
     const result = await window.jade.readFile(filePath);
     if (!result.success) return;
+    this.openFileContent(filePath, result.content);
+  }
 
-    this.lineEnding = this.detectLineEnding(result.content);
+  openFileContent(filePath, content) {
+    this.lineEnding = this.detectLineEnding(content);
     const eolEl = document.getElementById('status-eol');
     if (eolEl) eolEl.textContent = this.lineEnding;
     this.bookmarks.clear();
@@ -1301,9 +1305,9 @@ class JadeApp {
     const currentTab = this.tabs[this.activeTabIndex];
     if (currentTab && !currentTab.filePath && !currentTab.modified) {
       currentTab.filePath = filePath;
-      currentTab.savedContent = result.content;
-      currentTab.diskContent = result.content;
-      const newState = this.createState(result.content);
+      currentTab.savedContent = content;
+      currentTab.diskContent = content;
+      const newState = this.createState(content);
       this.editor.setState(newState);
       this.editorTab = currentTab;
       currentTab.editorState = this.editor.state;
@@ -1312,7 +1316,7 @@ class JadeApp {
       this.updateStatusBar();
       this.updateWindowTitle();
     } else {
-      const tab = new Tab(filePath, result.content);
+      const tab = new Tab(filePath, content);
       this.tabs.push(tab);
       this.switchToTab(this.tabs.length - 1);
     }
@@ -2975,20 +2979,42 @@ class JadeApp {
   }
 
   async restoreSession() {
+    let initial = null;
+    try { initial = window.__jadeBoot ? await window.__jadeBoot : null; } catch (_) {}
+    if (initial && initial.content != null) {
+      this.openFileContent(initial.path, initial.content);
+    }
+    const bootRaw = document.getElementById('boot-raw');
+    if (bootRaw) bootRaw.remove();
+
+    let saved = [];
+    let activeIdx = 0;
     try {
-      const saved = JSON.parse(localStorage.getItem('jade-session-tabs') || '[]');
-      const activeIdx = parseInt(localStorage.getItem('jade-session-active') || '0', 10);
-      if (saved.length > 0) {
-        for (const filePath of saved) {
-          await this.openFile(filePath);
-        }
-        if (activeIdx >= 0 && activeIdx < this.tabs.length) {
-          this.switchToTab(activeIdx);
-        }
-      } else {
-        this.newTab();
-      }
-    } catch (_) {
+      saved = JSON.parse(localStorage.getItem('jade-session-tabs') || '[]');
+      activeIdx = parseInt(localStorage.getItem('jade-session-active') || '0', 10);
+    } catch (_) {}
+
+    // Background tabs get no editor state or preview until they are switched to.
+    const results = await Promise.all(saved.map(p => window.jade.readFile(p).catch(() => null)));
+    const restored = [];
+    saved.forEach((filePath, i) => {
+      const r = results[i];
+      if (!r || !r.success || this.tabs.some(t => t.filePath === filePath)) return;
+      restored.push(new Tab(filePath, r.content));
+    });
+
+    if (this.tabs.length > 0) {
+      // Keep whatever is showing now (the command-line file) active, after the restored tabs.
+      const active = this.tabs[this.activeTabIndex];
+      this.tabs = [...restored, ...this.tabs];
+      this.activeTabIndex = this.tabs.indexOf(active);
+      restored.forEach(t => this.startWatching(t.filePath));
+      this.renderTabs();
+    } else if (restored.length > 0) {
+      this.tabs = restored;
+      restored.forEach(t => this.startWatching(t.filePath));
+      this.switchToTab(activeIdx >= 0 && activeIdx < restored.length ? activeIdx : 0);
+    } else {
       this.newTab();
     }
   }
@@ -3503,7 +3529,9 @@ class JadeApp {
   }
 }
 
-// Boot
-window.addEventListener('DOMContentLoaded', () => {
+// Boot. boot.js injects this module after the first paint, so the DOM is usually ready already.
+if (document.readyState === 'loading') {
+  window.addEventListener('DOMContentLoaded', () => { window.app = new JadeApp(); });
+} else {
   window.app = new JadeApp();
-});
+}
