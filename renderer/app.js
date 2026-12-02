@@ -220,13 +220,24 @@ md.use(function mathPlugin(md) {
     const startPos = state.bMarks[startLine] + state.tShift[startLine];
     if (state.src.slice(startPos, startPos + 2) !== '$$') return false;
     if (silent) return true;
-    let nextLine = startLine + 1;
-    while (nextLine < endLine) {
-      const pos = state.bMarks[nextLine] + state.tShift[nextLine];
-      if (state.src.slice(pos, pos + 2) === '$$') break;
-      nextLine++;
+    const firstLine = state.src.slice(startPos + 2, state.eMarks[startLine]).trim();
+    let content;
+    let nextLine = startLine;
+    if (firstLine.endsWith('$$')) {
+      // $$ ... $$ on a single line
+      content = firstLine.slice(0, -2);
+    } else {
+      nextLine = startLine + 1;
+      let lastLine = '';
+      while (nextLine < endLine) {
+        const pos = state.bMarks[nextLine] + state.tShift[nextLine];
+        const line = state.src.slice(pos, state.eMarks[nextLine]).trim();
+        if (line.endsWith('$$')) { lastLine = line.slice(0, -2); break; }
+        nextLine++;
+      }
+      content = [firstLine, state.getLines(startLine + 1, nextLine, state.tShift[startLine], false), lastLine].join('\n');
     }
-    const content = state.getLines(startLine + 1, nextLine, state.tShift[startLine], false).trim();
+    content = content.trim();
     const token = state.push('math_block', 'math', 0);
     token.block = true;
     token.content = content;
