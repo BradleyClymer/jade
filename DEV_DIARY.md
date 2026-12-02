@@ -1,5 +1,27 @@
 # Jade Development Diary
 
+## 2026-12-02 -- Faster file open, one-line math fix
+
+### Done
+
+- **Phased startup**: the main process reads the command-line file while the window loads; `renderer/boot.js` paints it as plain text with a "Rendering..." spinner on the first frame, then loads the editor bundle, which takes over the text and renders the preview. Raw text appears at about 0.8 s after launch (was 2.4 s, 4.4 s cold).
+- **Split bundle**: esbuild now emits minified ES modules with code splitting. Entry chunk 714 KB (was one 10.9 MB unminified IIFE). Mermaid, the Yjs/WebRTC collab stack and CodeMirror language grammars load on first use.
+- **Preview after paint**: `renderPreviewAfterPaint()` renders on the next task after a frame; `openFile` no longer renders twice.
+- **Session restore**: saved tabs are read in parallel and added without editor state or preview; each loads when switched to. The command-line file stays the active tab (it used to end up behind the previously active tab).
+- **Git hash**: `git rev-parse` runs when About opens, not at every launch.
+- **Fixes**: one-line `$$...$$` math blocks (they swallowed text up to the next `$$` line); `diskContent` was never set for a file opened into the blank starting tab, which could raise a false external-change alert.
+- **Tests**: `test/lazy-load.js` (restore order, Mermaid, Python grammar, collab) and `test/math-block.js` added to `npm test`; `test/startup-timing.js` measures launch milestones.
+
+### Learned
+
+- A bare Electron window with an empty page takes 0.5-0.9 s to show on this machine, so that is the floor for any launch-time target.
+- esbuild IIFE output inlines dynamic `import()` targets, so `@codemirror/language-data`'s lazy grammar loaders were all eager. ESM with `splitting: true` restores the laziness; ES modules load fine from `file://` and from inside `app.asar`.
+- A script injected after `DOMContentLoaded` never sees that event, so the app bootstrap checks `document.readyState`.
+
+### Next
+
+- V8 code cache or a smaller entry chunk could bring CodeMirror ready (about 1.1-1.3 s) closer to the raw-text paint.
+
 ## 2026-11-28 -- iOS native app scaffold (CI-only)
 
 ### Done
