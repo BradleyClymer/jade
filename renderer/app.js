@@ -1155,8 +1155,6 @@ class JadeApp {
     tab.editorState = this.createState(content);
     this.tabs.push(tab);
     this.switchToTab(this.tabs.length - 1);
-    this.renderTabs();
-    this.updatePreview();
   }
 
   // Load a tab's document into the editor view and remember that it is the one shown.
@@ -1197,7 +1195,7 @@ class JadeApp {
     });
 
     this.renderTabs();
-    this.updatePreview();
+    this.renderPreviewAfterPaint();
     this.updateStatusBar();
     this.updateWindowTitle();
     this.editor.focus();
@@ -1309,8 +1307,7 @@ class JadeApp {
       this.editorTab = currentTab;
       currentTab.editorState = this.editor.state;
       this.syncLanguageMode(currentTab);
-      this.renderTabs();
-      this.updatePreview();
+      this.renderPreviewAfterPaint();
       this.updateStatusBar();
       this.updateWindowTitle();
     } else {
@@ -1321,7 +1318,15 @@ class JadeApp {
     this.addRecentFile(filePath);
     this.startWatching(filePath);
     this.renderTabs();
-    this.updatePreview();
+  }
+
+  // Let the editor paint before the preview render, which can take hundreds of
+  // milliseconds on long documents with math and diagrams.
+  renderPreviewAfterPaint() {
+    const token = this._previewToken = (this._previewToken || 0) + 1;
+    requestAnimationFrame(() => setTimeout(() => {
+      if (token === this._previewToken) this.updatePreview();
+    }, 0));
   }
 
   async saveCurrentTab() {
