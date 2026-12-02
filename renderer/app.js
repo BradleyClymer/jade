@@ -1302,6 +1302,7 @@ class JadeApp {
     if (currentTab && !currentTab.filePath && !currentTab.modified) {
       currentTab.filePath = filePath;
       currentTab.savedContent = result.content;
+      currentTab.diskContent = result.content;
       const newState = this.createState(result.content);
       this.editor.setState(newState);
       this.editorTab = currentTab;
