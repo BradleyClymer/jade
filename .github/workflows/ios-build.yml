@@ -1,12 +1,10 @@
 name: iOS Build
 
+# Manual only: hosted macOS runners are often unavailable, and a tag push
+# ignores the paths filter, so every release tag queued a 15-minute wait.
+# Run from the Actions tab or with `gh workflow run ios-build.yml`.
 on:
-  push:
-    paths:
-      - 'ios/**'
-  pull_request:
-    paths:
-      - 'ios/**'
+  workflow_dispatch:
 
 jobs:
   build:
