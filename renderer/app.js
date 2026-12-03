@@ -168,7 +168,8 @@ const md = new MarkdownIt({
     if (lang === 'mermaid') {
       const id = `mermaid-${mermaidCounter++}`;
       const escaped = str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      return `</code></pre><pre class="mermaid" id="${id}" data-mermaid-source="${encodeURIComponent(str)}">${escaped}</pre><pre class="hidden"><code>`;
+      // markdown-it uses output that starts with <pre> as-is, with no wrapper block
+      return `<pre class="mermaid" id="${id}" data-mermaid-source="${encodeURIComponent(str)}">${escaped}</pre>`;
     }
     if (lang && hljs.getLanguage(lang)) {
       try {
