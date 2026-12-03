@@ -1,5 +1,17 @@
 # Jade Development Diary
 
+## 2026-12-02 -- Mermaid palette (v0.3.2)
+
+### Done
+
+- **Mermaid colors**: muted color per node shape (sage rectangles, teal circles, ochre polygons, slate cylinders and flags), dashed subgraphs, softer edges. Colors are CSS variables per theme, so diagrams follow a theme switch without re-rendering; `classDef` and `style` colors are left alone.
+- **Fix**: an empty code block rendered above every Mermaid diagram. markdown-it passes highlighter output that starts with `<pre>` through as-is, so the closing-tag workaround was not needed.
+- **Demo**: `assets/demo.md` gained a "Side Fumbling Prevention Loop" diagram; the README screenshot shows it.
+
+### Learned
+
+- Mermaid writes its colors into an id-scoped `<style>` inside each SVG, so page CSS needs `!important` to win. Default nodes carry the class `default`, which is how classDef nodes are told apart.
+
 ## 2026-12-02 -- Faster file open, one-line math fix
 
 ### Done
