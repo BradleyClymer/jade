@@ -36,6 +36,22 @@
   --syntax-emphasis: #b8e0b8;
   --syntax-url: #5cb85c;
   --syntax-meta: #5a8a5a;
+
+  /* Mermaid: muted hue per node shape */
+  --mm-text: #d4e8d4;
+  --mm-edge: #6f8f74;
+  --mm-edge-strong: #9cc0a0;
+  --mm-label-bg: #1a2e1a;
+  --mm-cluster-bg: rgba(140, 190, 140, 0.05);
+  --mm-cluster-border: #3d5c42;
+  --mm-rect: #23402c;
+  --mm-rect-border: #52805c;
+  --mm-round: #1f3c3c;
+  --mm-round-border: #538483;
+  --mm-poly: #3b3a25;
+  --mm-poly-border: #8c8150;
+  --mm-path: #29334a;
+  --mm-path-border: #5d7095;
 }
 
 /* Dark theme */
@@ -77,6 +93,21 @@
   --syntax-emphasis: #dcdcaa;
   --syntax-url: #6cb4ee;
   --syntax-meta: #808080;
+
+  --mm-text: #e0e0e0;
+  --mm-edge: #858d94;
+  --mm-edge-strong: #b4bcc4;
+  --mm-label-bg: #2a2a2a;
+  --mm-cluster-bg: rgba(255, 255, 255, 0.03);
+  --mm-cluster-border: #4a4a4a;
+  --mm-rect: #2e3a46;
+  --mm-rect-border: #5b7189;
+  --mm-round: #2c4240;
+  --mm-round-border: #5e8a81;
+  --mm-poly: #44402f;
+  --mm-poly-border: #8f835b;
+  --mm-path: #3c3347;
+  --mm-path-border: #7a6a8f;
 }
 
 /* Light theme */
@@ -118,6 +149,21 @@
   --syntax-emphasis: #24292f;
   --syntax-url: #0969da;
   --syntax-meta: #8250df;
+
+  --mm-text: #1f2a22;
+  --mm-edge: #7f8c83;
+  --mm-edge-strong: #4f5d53;
+  --mm-label-bg: #f8f8f8;
+  --mm-cluster-bg: rgba(0, 0, 0, 0.025);
+  --mm-cluster-border: #c9d1ca;
+  --mm-rect: #e2ede5;
+  --mm-rect-border: #8eb398;
+  --mm-round: #ddeeed;
+  --mm-round-border: #84b2ae;
+  --mm-poly: #f3eedb;
+  --mm-poly-border: #c1ab70;
+  --mm-path: #e5e9f3;
+  --mm-path-border: #8e9cc2;
 }
 
 *, *::before, *::after {
@@ -544,6 +590,52 @@ body.booting.view-preview #preview-pane { left: 0; }
   text-align: center;
   border: none;
   border-radius: 0;
+}
+
+/* Mermaid colors come from the theme variables above, so a diagram follows
+   theme switches without re-rendering. Nodes with a classDef or a style
+   directive keep their own colors. */
+#preview-content pre.mermaid svg .node.default rect:not([style*="fill"]) {
+  fill: var(--mm-rect) !important;
+  stroke: var(--mm-rect-border) !important;
+}
+#preview-content pre.mermaid svg .node.default :is(circle, ellipse):not([style*="fill"]) {
+  fill: var(--mm-round) !important;
+  stroke: var(--mm-round-border) !important;
+}
+#preview-content pre.mermaid svg .node.default polygon:not([style*="fill"]) {
+  fill: var(--mm-poly) !important;
+  stroke: var(--mm-poly-border) !important;
+}
+#preview-content pre.mermaid svg .node.default path:not([style*="fill"]) {
+  fill: var(--mm-path) !important;
+  stroke: var(--mm-path-border) !important;
+}
+#preview-content pre.mermaid svg :is(.nodeLabel, .node .label, .cluster-label span, .label text) {
+  color: var(--mm-text) !important;
+  fill: var(--mm-text) !important;
+}
+#preview-content pre.mermaid svg .cluster rect:not([style*="fill"]) {
+  fill: var(--mm-cluster-bg) !important;
+  stroke: var(--mm-cluster-border) !important;
+  stroke-dasharray: 4 3;
+}
+#preview-content pre.mermaid svg :is(.flowchart-link, .edgePath .path, .transition, .relation) {
+  stroke: var(--mm-edge) !important;
+}
+#preview-content pre.mermaid svg .flowchart-link.edge-thickness-thick {
+  stroke: var(--mm-edge-strong) !important;
+}
+#preview-content pre.mermaid svg :is(.marker, marker path) {
+  fill: var(--mm-edge) !important;
+  stroke: var(--mm-edge) !important;
+}
+#preview-content pre.mermaid svg :is(.edgeLabel, .edgeLabel p, .labelBkg) {
+  background-color: var(--mm-label-bg) !important;
+  color: var(--text-secondary) !important;
+}
+#preview-content pre.mermaid svg .edgeLabel rect {
+  fill: var(--mm-label-bg) !important;
 }
 
 #preview-content pre {
