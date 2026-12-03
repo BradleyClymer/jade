@@ -56,6 +56,37 @@ class NoferTrunnion:
         self.girdlespring.engage(mode="cardinal")
 ```
 
+## Side Fumbling Prevention Loop
+
+Simplified for clarity.
+
+```mermaid
+flowchart TD
+    BP[("Base Plate<br/>pre-famulated amulite")] --> LC{{"Malleable<br/>Logarithmic Casing"}}
+    LC -->|surmounts| SB["Spurving Bearings<br/>(direct line)"]
+    SB -.->|panametric alignment| PF(("Panametric<br/>Fan"))
+    PF --> MZ[/"6x Hydrocoptic<br/>Marzlevanes"/]
+    MZ ==>|fitted to| WS["Ambifacient<br/>Lunar Waneshaft"]
+    WS --> SF{"Side fumbling<br/>detected?"}
+    SF -->|yes| NT["Nofer Trunnions"]
+    SF -->|no, but maybe| GS["Differential<br/>Girdlespring"]
+    SF -->|"unclear (see 3.2)"| SF
+    NT -->|"every 7th conductor"| TP>"Non-reversible<br/>Tremie Pipe"]
+    TP --> GS
+    GS -->|up end| GR["Bi-directional<br/>Grammeters"]
+    GR -.->|"replaced (1977)"| DA["Drawn Reciprocation<br/>Dingle Arm"]
+    DA -.->|"un-replaced (1978)"| GR
+    GR ==>|cardinal| MZ
+    subgraph stator ["STATOR (semi-boloid slots)"]
+        LD["Lotus-o-delta<br/>Main Winding"] <-->|panendermic| SBS["Semi-boloid<br/>Slot 7"]
+        SBS -->|every seventh| LD
+    end
+    LD -->|"modial interaction of<br/>magneto-reluctance"| WS
+    SBS ---|"capacitive diractance"| TP
+    PF -. "reluctance (220 V)" .-> GS
+    DA -->|"sinusoidal<br/>deplanaration"| BP
+```
+
 ## Performance Envelope
 
 The original turbo encabulator achieved a sinusoidal deplanaration index of **0.0042** across all six hydrocoptic marzlevanes. With the addition of the drawn reciprocation dingle arm, this was improved to **0.0019**, well within the Penrose limit for non-reversible tremie configurations.
