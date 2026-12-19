@@ -43,6 +43,11 @@ app.whenReady().then(async () => {
     check('background tabs not loaded', app.tabs[0].editorState === null);
     check('boot view removed', !document.getElementById('boot-raw'));
 
+    // Autosave must not write an unvisited tab (it has no editor state yet)
+    await app.autoSave();
+    const onDisk = await window.jade.readFile(${JSON.stringify(sessionA)});
+    check('autosave leaves unvisited tab on disk', onDisk.success && onDisk.content === '# A\\n', JSON.stringify(onDisk.content));
+
     // Mermaid loads on demand
     for (let i = 0; i < 100 && !document.querySelector('#preview-content svg'); i++) await new Promise(r => setTimeout(r, 50));
     check('mermaid diagram rendered', !!document.querySelector('#preview-content pre.mermaid svg, #preview-content svg'));

@@ -1137,7 +1137,7 @@ class JadeApp {
       const tab = this.tabs[i];
       if (!tab.filePath) continue;
       if (tab === this.editorTab) tab.editorState = this.editor.state;
-      const content = tab.editorState ? tab.editorState.doc.toString() : '';
+      const content = this.tabContent(tab);
       if (content !== tab.savedContent) {
         this._suppressWatch.add(tab.filePath);
         const result = await window.jade.writeFile(tab.filePath, content);
@@ -1163,6 +1163,13 @@ class JadeApp {
   showTab(tab) {
     this.editor.setState(tab.editorState || this.createState(tab.savedContent));
     this.editorTab = tab;
+  }
+
+  // The current text of a tab. A restored tab that has not been shown yet has no
+  // editor state; its text is still what was read from disk.
+  tabContent(tab) {
+    if (tab === this.editorTab) return this.editor.state.doc.toString();
+    return tab.editorState ? tab.editorState.doc.toString() : tab.savedContent;
   }
 
   // Copy the editor view's state back to the tab it belongs to. Returns that tab,
@@ -1214,7 +1221,7 @@ class JadeApp {
     }
 
     // Check for unsaved changes
-    const content = tab.editorState ? tab.editorState.doc.toString() : '';
+    const content = this.tabContent(tab);
     if (content !== tab.savedContent) {
       const result = await window.jade.confirmDiscard(tab.name);
       if (result === 2) return; // Cancel
@@ -1352,7 +1359,7 @@ class JadeApp {
       return this.saveTabAs(index);
     }
 
-    const content = tab.editorState ? tab.editorState.doc.toString() : '';
+    const content = this.tabContent(tab);
     this._suppressWatch.add(tab.filePath);
     const result = await window.jade.writeFile(tab.filePath, content);
     if (result.success) {
@@ -1385,7 +1392,7 @@ class JadeApp {
     const oldPath = tab.filePath;
     tab.filePath = result.filePath;
     this.stopWatching(oldPath);
-    const content = tab.editorState ? tab.editorState.doc.toString() : '';
+    const content = this.tabContent(tab);
     this._suppressWatch.add(tab.filePath);
     const writeResult = await window.jade.writeFile(tab.filePath, content);
     if (writeResult.success) {
