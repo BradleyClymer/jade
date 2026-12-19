@@ -328,6 +328,7 @@ const PLAIN_TEXT_EXTS = /\.(txt|text|log|cfg|conf|ini|env|gitignore|gitattribute
 
 class Tab {
   constructor(filePath = null, content = '') {
+    this.id = Tab.nextId = (Tab.nextId || 0) + 1; // the merge window reports results by tab id
     this.filePath = filePath;
     this.savedContent = content;
     this.editorState = null;

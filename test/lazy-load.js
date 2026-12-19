@@ -43,6 +43,10 @@ app.whenReady().then(async () => {
     check('background tabs not loaded', app.tabs[0].editorState === null);
     check('boot view removed', !document.getElementById('boot-raw'));
 
+    // The merge window finds its tab by id, so every tab needs a distinct one
+    const ids = app.tabs.map(t => t.id);
+    check('tabs have distinct ids', ids.every(id => id != null) && new Set(ids).size === ids.length, JSON.stringify(ids));
+
     // Autosave must not write an unvisited tab (it has no editor state yet)
     await app.autoSave();
     const onDisk = await window.jade.readFile(${JSON.stringify(sessionA)});
